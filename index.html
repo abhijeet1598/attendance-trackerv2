@@ -13,7 +13,10 @@
 <div class="wrap">
   <div class="topbar">
     <h1>Office Attendance Ledger</h1>
-    <button class="signout-btn" id="exportBtn">Export backup</button>
+    <div class="topbar-actions">
+      <button class="signout-btn" id="themeToggle" type="button">🌙 Dark theme</button>
+      <button class="signout-btn" id="exportBtn">Export backup</button>
+    </div>
   </div>
   <div class="sub" id="todayLabel">— loading —</div>
 
@@ -47,7 +50,11 @@
           <div class="stat-line"><span>Office days</span><b id="statOffice">0</b></div>
           <div class="stat-line"><span>Effective days (qtr)</span><b id="statTotal">0</b></div>
           <div class="stat-line"><span>WFH days</span><b id="statOther">0</b></div>
-          <div class="stat-line"><span>Shift allowance (month)</span><b id="statAllowance">₹0</b></div>
+          <div class="allowance-heading" id="allowanceHeading">Allowances</div>
+          <div class="stat-line"><span>Regular shift allowance</span><b id="statRegularAllowance">₹0</b></div>
+          <div class="stat-line"><span>Holiday allowance</span><b id="statHolidayAllowance">₹0</b></div>
+          <div class="stat-line"><span>Weekend allowance</span><b id="statWeekendAllowance">₹0</b></div>
+          <div class="allowance-note" id="allowanceNote">Allowances are paid next month.</div>
           <div class="stat-line"><span>Comp-off balance</span><b id="statCompOff">0</b></div>
           <div class="stat-line"><span>Goal</span><b id="statGoal">50%</b></div>
         </div>
@@ -55,9 +62,18 @@
       <div class="goal-msg" id="goalMsg">Loading…</div>
     </div>
 
-    <div class="settings-row">
-      Quarterly goal
-      <input type="number" id="goalInput" min="1" max="100" value="50" /> %
+    <div class="settings-panel">
+      <div class="settings-row">
+        Quarterly goal
+        <input type="number" id="goalInput" min="1" max="100" value="50" /> %
+      </div>
+      <div class="settings-row">
+        Default shift
+        <select id="defaultShiftInput" aria-label="Default shift">
+          <option value="first">First · 8 AM–5 PM</option>
+          <option value="second">Second · 11 AM–8 PM</option>
+        </select>
+      </div>
     </div>
     </div><!-- /col-left -->
 
@@ -79,7 +95,7 @@
     <div class="month-holidays" id="monthHolidays" style="display:none;"></div>
 
     <div class="legend" id="legend"></div>
-    <div class="note">Effective days = weekdays (Mon–Fri) minus days marked <b>PTO</b>, <b>Holiday</b>, and <b>Comp-off</b>. WFH stays in the count but doesn't add an office day. Every logged In-office, WFH, or Weekend shift day earns a <b>₹500 second-shift allowance</b>. Comp-off is earned for working on a company holiday or a weekend shift, and used when you mark a weekday as Comp-off. Tap any date to log it, or use "Select multiple days" to set several days at once. Days marked 🔒 default to Holiday because your organization set them — tap one to override it just for yourself (e.g. if you actually came in), or clear the override to restore the holiday. All data is stored only in this browser — use "Export backup" to save a copy, since clearing browser data will erase it.</div>
+    <div class="note">Effective days = weekdays (Mon–Fri) minus days marked <b>PTO</b>, company <b>Holiday</b>, and <b>Comp-off</b>. Choose First shift (8 AM–5 PM) or Second shift (11 AM–8 PM) before logging Office or WFH; only regular Second-shift Office/WFH days earn <b>₹500</b>. Weekend shifts earn <b>₹6,250</b> and Worked on Holiday earns <b>₹11,250</b>. Comp-off is earned for working on a company holiday or a weekend shift, and used when you mark a weekday as Comp-off. Tap any date to log it, or use "Select multiple days" to set several days at once. Days marked 🔒 default to Holiday because your organization set them — pick <b>Worked on Holiday</b> to override it, or clear the override to restore the holiday.</div>
     </div><!-- /col-right -->
    </div><!-- /tracker-grid -->
   </div><!-- /viewTracker -->
@@ -105,6 +121,10 @@
   <div class="sheet">
     <div class="sheet-title" id="sheetTitle">Tuesday, Jan 1</div>
     <div class="sheet-sub" id="sheetSub">Choose a status for this day</div>
+    <div class="shift-picker" id="shiftPicker">
+      <div class="shift-label">Choose shift before logging work</div>
+      <div class="shift-options" id="shiftOptions"></div>
+    </div>
     <div class="sheet-grid" id="sheetGrid"></div>
     <button class="clear-btn" id="clearBtn">Clear status</button>
 
@@ -119,11 +139,18 @@ const STATUSES = [
   {key:'in-office', label:'In-office', color:'var(--in-office)', tag:'Office'},
   {key:'wfh',       label:'WFH',       color:'var(--wfh)',       tag:'WFH'},
   {key:'pto',       label:'PTO',       color:'var(--pto)',       tag:'PTO'},
-  {key:'holiday',   label:'Holiday',   color:'var(--holiday)',   tag:'HOL'},
-  {key:'satw',      label:'Weekend shift', color:'var(--satw)',  tag:'SAT'},
+  {key:'worked-holiday', label:'Worked on Holiday', color:'var(--working-holiday)', tag:'HOL-W'},
+  {key:'weekend-office', label:'Weekend shift (Office)', color:'var(--satw)', tag:'WK-O'},
+  {key:'weekend-home', label:'Weekend shift (Home)', color:'var(--weekend-home)', tag:'WK-H'},
   {key:'comp-off',  label:'Comp-off',  color:'var(--compoff)',   tag:'C/O'},
 ];
 const STATUS_MAP = Object.fromEntries(STATUSES.map(s=>[s.key,s]));
+const WORK_STATUSES = new Set(['in-office','wfh','weekend-office','weekend-home','worked-holiday']);
+const WEEKEND_STATUSES = new Set(['weekend-office','weekend-home']);
+const SHIFTS = [
+  {key:'first', label:'First shift', time:'8 AM – 5 PM'},
+  {key:'second', label:'Second shift', time:'11 AM – 8 PM'},
+];
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DOWS = ['S','M','T','W','T','F','S'];
 
@@ -137,6 +164,9 @@ let goalPct = 50;
 let activeCellDate = null;
 let massMode = false;
 let selectedDates = new Set(); // 'YYYY-MM-DD' keys, persists across month navigation
+let selectedShift = 'first';
+let defaultShift = 'first';
+let theme = 'light';
 
 function pad(n){return n<10?'0'+n:''+n;}
 function dayKey(y,m,d){return y+'-'+pad(m+1)+'-'+pad(d);}
@@ -164,16 +194,40 @@ function quarterMonths(y,m){
 }
 
 function loadEntries(){
-  try{ return JSON.parse(localStorage.getItem(ENTRIES_KEY)) || {}; }
+  try{
+    const entries = JSON.parse(localStorage.getItem(ENTRIES_KEY)) || {};
+    let migrated = false;
+    Object.keys(entries).forEach(dk=>{
+      const entry = entries[dk];
+      if(entry === 'working-holiday' || entry === 'satw'){
+        entries[dk] = entry === 'satw' ? 'weekend-office' : 'worked-holiday';
+        migrated = true;
+      } else if(entry && typeof entry === 'object' && (entry.status === 'working-holiday' || entry.status === 'satw')){
+        entries[dk] = {...entry, status:entry.status === 'satw' ? 'weekend-office' : 'worked-holiday'};
+        migrated = true;
+      }
+    });
+    if(migrated) localStorage.setItem(ENTRIES_KEY, JSON.stringify(entries));
+    return entries;
+  }
   catch(e){ return {}; }
 }
 function isCompanyHoliday(dk){
   return typeof COMPANY_HOLIDAYS !== 'undefined' && Object.prototype.hasOwnProperty.call(COMPANY_HOLIDAYS, dk);
 }
+function entryStatus(entry){ return typeof entry === 'string' ? entry : entry && entry.status; }
+function entryShift(entry){ return typeof entry === 'object' && entry ? entry.shift : undefined; }
+function makeEntry(status, shift){ return WORK_STATUSES.has(status) ? {status, shift} : status; }
+function isStatusAllowedForDate(status, dk){
+  const [y,m,d] = dk.split('-').map(Number);
+  if(WEEKEND_STATUSES.has(status)) return isWeekend(y,m-1,d);
+  if(status==='worked-holiday') return isCompanyHoliday(dk);
+  return true;
+}
 // Status a date should be treated as: a company holiday always wins over
 // whatever the user has (or hasn't) set locally for that date.
 function effectiveStatus(entries, dk){
-  if(entries[dk]) return entries[dk]; // an explicit user entry always overrides the default holiday
+  if(entries[dk]) return entryStatus(entries[dk]); // an explicit user entry always overrides the default holiday
   return isCompanyHoliday(dk) ? 'holiday' : undefined;
 }
 function saveEntries(entries){
@@ -183,17 +237,28 @@ function loadSettings(){
   try{
     const s = JSON.parse(localStorage.getItem(SETTINGS_KEY));
     goalPct = (s && s.goal) ? s.goal : 50;
-  }catch(e){ goalPct = 50; }
+    theme = s && s.theme === 'dark' ? 'dark' : 'light';
+    defaultShift = s && s.defaultShift === 'second' ? 'second' : 'first';
+  }catch(e){ goalPct = 50; theme = 'light'; defaultShift = 'first'; }
   document.getElementById('goalInput').value = goalPct;
+  document.getElementById('defaultShiftInput').value = defaultShift;
+  applyTheme();
 }
 function saveSettings(){
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify({goal: goalPct}));
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify({goal: goalPct, theme, defaultShift}));
+}
+function applyTheme(){
+  document.body.classList.toggle('theme-dark', theme==='dark');
+  document.getElementById('themeToggle').textContent = theme==='dark' ? '☀️ Light theme' : '🌙 Dark theme';
 }
 
-function setStatus(y,m,d,statusKey){
+function setStatus(y,m,d,statusKey,shift){
   const entries = loadEntries();
-  entries[dayKey(y,m,d)] = statusKey;
+  const dk = dayKey(y,m,d);
+  if(!isStatusAllowedForDate(statusKey, dk)) return false;
+  entries[dk] = makeEntry(statusKey, shift);
   saveEntries(entries);
+  return true;
 }
 function clearStatusLocal(y,m,d){
   const entries = loadEntries();
@@ -214,11 +279,13 @@ function computeQuarterStats(entries, y, m){
         if(status==='pto' || status==='holiday' || status==='comp-off'){ /* excluded from effective days */ }
         else{
           effectiveDays++;
-          if(status==='in-office') officeDays++;
+          if(status==='in-office' || status==='worked-holiday') officeDays++;
           else if(status==='wfh') other++;
         }
-      } else if(status==='satw'){
+      } else if(status==='weekend-office' || status==='worked-holiday'){
         officeDays++; effectiveDays++;
+      } else if(status==='weekend-home'){
+        effectiveDays++; other++;
       }
     }
   }
@@ -226,23 +293,29 @@ function computeQuarterStats(entries, y, m){
   return {officeDays, effectiveDays, other, quarterIndex: q, fiscalYear: fy};
 }
 
-function computeMonthlyShiftAllowance(entries, y, m){
+function computeMonthlyAllowances(entries, y, m){
   const daysInMonth = new Date(y,m+1,0).getDate();
-  let eligibleDays=0;
+  let regular=0, holiday=0, weekend=0;
   for(let d=1; d<=daysInMonth; d++){
-    const status = effectiveStatus(entries, dayKey(y,m,d));
-    if(status==='in-office' || status==='wfh' || status==='satw') eligibleDays++;
+    const dk = dayKey(y,m,d);
+    const status = effectiveStatus(entries, dk);
+    const shift = entryShift(entries[dk]);
+    if(status==='weekend-office' || status==='weekend-home') weekend += 6250;
+    else if(status==='worked-holiday') holiday += 11250;
+    else if((status==='in-office' || status==='wfh') && shift==='second') regular += 500;
   }
-  return eligibleDays * 500;
+  return {regular, holiday, weekend, total:regular+holiday+weekend};
 }
 
 function computeCompOffBalance(entries){
   let earned=0, used=0;
-  Object.entries(entries).forEach(([dk, status])=>{
+  Object.entries(entries).forEach(([dk, entry])=>{
+    const status = entryStatus(entry);
     const [y,m,d] = dk.split('-').map(Number);
     const weekend = isWeekend(y,m-1,d);
     if(status==='comp-off' && !weekend) used++;
-    else if(status==='satw' && weekend) earned++;
+    else if(WEEKEND_STATUSES.has(status) && weekend) earned++;
+    else if(status==='worked-holiday' && isCompanyHoliday(dk)) earned++;
     else if((status==='in-office' || status==='wfh') && isCompanyHoliday(dk)) earned++;
   });
   return earned - used;
@@ -258,7 +331,13 @@ function refreshBadge(){
   document.getElementById('statOffice').textContent = stats.officeDays;
   document.getElementById('statTotal').textContent = stats.effectiveDays;
   document.getElementById('statOther').textContent = stats.other;
-  document.getElementById('statAllowance').textContent = '₹' + computeMonthlyShiftAllowance(entries, viewYear, viewMonth).toLocaleString('en-IN');
+  const allowances = computeMonthlyAllowances(entries, viewYear, viewMonth);
+  document.getElementById('statRegularAllowance').textContent = '₹' + allowances.regular.toLocaleString('en-IN');
+  document.getElementById('statHolidayAllowance').textContent = '₹' + allowances.holiday.toLocaleString('en-IN');
+  document.getElementById('statWeekendAllowance').textContent = '₹' + allowances.weekend.toLocaleString('en-IN');
+  const nextAllowanceMonth = new Date(viewYear, viewMonth+1, 1);
+  document.getElementById('allowanceHeading').textContent = `Allowances — ${MONTHS[viewMonth]} ${viewYear}`;
+  document.getElementById('allowanceNote').textContent = `Paid next month — ${MONTHS[nextAllowanceMonth.getMonth()]} ${nextAllowanceMonth.getFullYear()}.`;
   document.getElementById('statCompOff').textContent = computeCompOffBalance(entries);
   document.getElementById('statGoal').textContent = goalPct+'%';
 
@@ -321,8 +400,12 @@ function renderCalendar(){
     let tagHtml = '';
     if(status && isHoliday && !hasOverride){
       tagHtml = `<div class="tag holiday-tag">🔒${escapeHtml(COMPANY_HOLIDAYS[dk])}</div>`;
+    } else if(status && STATUS_MAP[status]){
+      const shift = entryShift(entries[dk]);
+      const shiftHtml = shift ? `<span class="shift-tag">${shift==='second' ? '2nd shift' : '1st shift'}</span>` : '';
+      tagHtml = `<div class="tag">${STATUS_MAP[status].tag}${shiftHtml}</div>`;
     } else if(status){
-      tagHtml = `<div class="tag">${STATUS_MAP[status].tag}</div>`;
+      tagHtml = `<div class="tag">LOG</div>`;
     }
     cell.innerHTML = `<div class="daynum">${d}</div>` + tagHtml;
     if(isHoliday){ cell.title = COMPANY_HOLIDAYS[dk] + (hasOverride ? ' (overridden)' : ''); }
@@ -416,6 +499,8 @@ function openSheet(y,m,d){
   }
   document.getElementById('clearBtn').textContent = hasOverride ? 'Clear override (restore holiday)' : 'Clear status';
   document.getElementById('clearBtn').style.display = '';
+  selectedShift = entryShift(entries[dk]) || defaultShift;
+  buildShiftPicker();
   buildSheetGrid(effectiveStatus(entries, dk));
   document.getElementById('sheetOverlay').classList.add('open');
 }
@@ -423,9 +508,11 @@ function openBulkSheet(){
   if(selectedDates.size===0) return;
   activeCellDate = null;
   document.getElementById('sheetTitle').textContent = 'Apply to selected days';
-  document.getElementById('sheetSub').textContent = `Choose a status for all ${selectedDates.size} selected day${selectedDates.size===1?'':'s'}. This will override any company holidays included in the selection.`;
+  document.getElementById('sheetSub').textContent = `Choose a status for all ${selectedDates.size} selected day${selectedDates.size===1?'':'s'}. Weekend and holiday-work statuses apply only to matching dates.`;
   document.getElementById('clearBtn').textContent = 'Clear status';
   document.getElementById('clearBtn').style.display = '';
+  selectedShift = defaultShift;
+  buildShiftPicker();
   buildSheetGrid(null);
   document.getElementById('sheetOverlay').classList.add('open');
 }
@@ -433,19 +520,35 @@ function buildSheetGrid(currentStatus){
   const grid = document.getElementById('sheetGrid'); grid.innerHTML='';
   STATUSES.forEach(s=>{
     const btn = document.createElement('button'); btn.className='opt-btn' + (s.key===currentStatus ? ' opt-btn-active' : '');
+    const dates = activeCellDate ? [dayKey(activeCellDate.y,activeCellDate.m,activeCellDate.d)] : Array.from(selectedDates);
+    const allowed = dates.some(dk=>isStatusAllowedForDate(s.key,dk));
+    btn.disabled = !allowed;
+    if(!allowed) btn.title = s.key==='worked-holiday' ? 'Available only on company holidays' : 'Available only on weekends';
     btn.innerHTML = `<div class="opt-dot" style="background:${s.color}"></div>${s.label}` + (s.key===currentStatus ? ' <span class="opt-check">✓</span>' : '');
     btn.addEventListener('click', ()=>handleSetStatus(s.key));
     grid.appendChild(btn);
+  });
+}
+function buildShiftPicker(){
+  const options = document.getElementById('shiftOptions');
+  options.innerHTML = '';
+  SHIFTS.forEach(shift=>{
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'shift-btn' + (shift.key===selectedShift ? ' shift-btn-active' : '');
+    btn.innerHTML = `<span>${shift.label}</span><small>${shift.time}</small>`;
+    btn.addEventListener('click', ()=>{ selectedShift=shift.key; buildShiftPicker(); });
+    options.appendChild(btn);
   });
 }
 function closeSheet(){ document.getElementById('sheetOverlay').classList.remove('open'); activeCellDate=null; }
 function handleSetStatus(statusKey){
   if(activeCellDate){
     const {y,m,d} = activeCellDate;
-    setStatus(y,m,d,statusKey);
+    setStatus(y,m,d,statusKey,selectedShift);
   } else if(selectedDates.size>0){
     const entries = loadEntries();
-    selectedDates.forEach(dk=>{ entries[dk] = statusKey; });
+    selectedDates.forEach(dk=>{ if(isStatusAllowedForDate(statusKey,dk)) entries[dk] = makeEntry(statusKey,selectedShift); });
     saveEntries(entries);
     selectedDates.clear();
     updateBulkBar();
@@ -551,7 +654,13 @@ function importBackup(file){
     try{
       const payload = JSON.parse(e.target.result);
       if(payload.entries) saveEntries(payload.entries);
-      if(payload.settings && payload.settings.goal){ goalPct = payload.settings.goal; saveSettings(); }
+      if(payload.settings){
+        if(payload.settings.goal) goalPct = payload.settings.goal;
+        if(payload.settings.theme === 'dark' || payload.settings.theme === 'light') theme = payload.settings.theme;
+        if(payload.settings.defaultShift === 'first' || payload.settings.defaultShift === 'second') defaultShift = payload.settings.defaultShift;
+        saveSettings();
+        loadSettings();
+      }
       renderCalendar(); refreshBadge();
       alert('Backup imported.');
     }catch(err){
@@ -577,6 +686,15 @@ document.getElementById('goalInput').addEventListener('change', (e)=>{
   refreshBadge();
 });
 document.getElementById('exportBtn').addEventListener('click', exportBackup);
+document.getElementById('themeToggle').addEventListener('click', ()=>{
+  theme = theme==='dark' ? 'light' : 'dark';
+  applyTheme();
+  saveSettings();
+});
+document.getElementById('defaultShiftInput').addEventListener('change', (e)=>{
+  defaultShift = e.target.value === 'second' ? 'second' : 'first';
+  saveSettings();
+});
 document.getElementById('massToggleBtn').addEventListener('click', ()=>setMassMode(!massMode));
 document.getElementById('massQuickBtn').addEventListener('click', selectWeekdaysThisMonth);
 document.getElementById('bulkCancelBtn').addEventListener('click', ()=>{ selectedDates.clear(); renderCalendar(); updateBulkBar(); });
