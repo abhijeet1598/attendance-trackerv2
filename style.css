@@ -1,23 +1,63 @@
 :root {
-  --paper: #eae6d9;
-  --paper-2: #dfdacb;
-  --card: #f4f1e7;
-  --ink: #24221d;
-  --ink-soft: #6e695b;
-  --line: #c9c2ac;
-  --in-office: #1f6f54;
-  --in-office-soft: #dcebe4;
-  --wfh: #2c5f8a;
-  --wfh-soft: #dce7ef;
-  --pto: #c1832a;
-  --pto-soft: #f3e6cd;
-  --holiday: #8f8a7a;
-  --holiday-soft: #e7e4d8;
-  --satw: #b85630;
-  --satw-soft: #f1ded2;
-  --compoff: #6b4e8e;
-  --compoff-soft: #e5deec;
-  --danger: #9c3b2e;
+  --paper: #f4f7fb;
+  --paper-2: #e2eaf4;
+  --card: #ffffff;
+  --ink: #16386f;
+  --ink-soft: #58708f;
+  --line: #c9d7e8;
+  --in-office: #183b73;
+  --in-office-soft: #e2ebf7;
+  --wfh: #078465;
+  --wfh-soft: #def3ec;
+  --pto: #a85a18;
+  --pto-soft: #fbe8d5;
+  --holiday: #718097;
+  --holiday-soft: #e8edf3;
+  --working-holiday: #ff5b05;
+  --working-holiday-soft: #fff0e6;
+  --satw: #087b82;
+  --satw-soft: #d9f0f1;
+  --weekend-home: #4766a8;
+  --weekend-home-soft: #e3e9f8;
+  --compoff: #67538b;
+  --compoff-soft: #ede7f5;
+  --danger: #ff5b05;
+  --pto-text: #8a5c15;
+}
+body.theme-dark {
+  color-scheme: dark;
+  --paper: #0c1730;
+  --paper-2: #162644;
+  --card: #13213b;
+  --ink: #edf4ff;
+  --ink-soft: #a9bfdc;
+  --line: #2d4770;
+  --in-office-soft: #1b3158;
+  --wfh-soft: #153c35;
+  --pto-soft: #492d1c;
+  --holiday-soft: #263449;
+  --working-holiday-soft: #4b260e;
+  --satw-soft: #123b41;
+  --weekend-home-soft: #27365c;
+  --compoff-soft: #34294b;
+  --pto-text: #ffd59f;
+}
+body.theme-dark .mass-toggle-btn {
+  background: #234b86;
+  border-color: #80b2ff;
+  color: #f7fbff;
+}
+body.theme-dark .mass-toggle-btn:hover {
+  background: #3264aa;
+}
+body.theme-dark .mass-quick-btn {
+  background: #134f45;
+  border-color: #6ee5c0;
+  color: #d7fff3;
+}
+body.theme-dark .mass-quick-btn:hover {
+  background: #1c7a68;
+  color: #fff;
 }
 * {
   box-sizing: border-box;
@@ -264,18 +304,39 @@ h1 {
 }
 .goal-msg.short {
   background: var(--pto-soft);
-  color: #8a5c15;
+  color: var(--pto-text);
 }
 
+.allowance-heading {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.allowance-note {
+  margin-top: 9px;
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.35;
+}
+.settings-panel {
+  margin-bottom: 16px;
+}
 .settings-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 16px;
+  margin-bottom: 8px;
   font-size: 12.5px;
   color: var(--ink-soft);
 }
-.settings-row input {
+.settings-row input,
+.settings-row select {
   width: 52px;
   font-family: "IBM Plex Mono", monospace;
   font-size: 13px;
@@ -286,6 +347,22 @@ h1 {
   border-radius: 6px;
   padding: 4px 6px;
   text-align: center;
+}
+.settings-row select {
+  width: auto;
+  max-width: 160px;
+  text-align: left;
+}
+.settings-theme-btn {
+  margin-left: auto;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 5px 8px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .cal-card {
@@ -358,6 +435,13 @@ h1 {
   font-size: 7px;
   letter-spacing: 0.03em;
   margin-top: 1px;
+  text-align: center;
+}
+.cal-cell .shift-tag {
+  display: block;
+  margin-top: 1px;
+  font-size: 6px;
+  letter-spacing: 0;
 }
 .cal-cell .holiday-tag {
   max-width: 94%;
@@ -400,8 +484,16 @@ h1 {
   background: var(--holiday);
   color: #fff;
 }
-.cal-cell.st-satw {
+.cal-cell.st-worked-holiday {
+  background: var(--working-holiday);
+  color: #fff;
+}
+.cal-cell.st-weekend-office {
   background: var(--satw);
+  color: #fff;
+}
+.cal-cell.st-weekend-home {
+  background: var(--weekend-home);
   color: #fff;
 }
 .cal-cell.st-comp-off {
@@ -459,6 +551,49 @@ h1 {
   color: var(--ink-soft);
   margin-bottom: 14px;
 }
+.shift-picker {
+  margin-bottom: 14px;
+}
+.shift-label {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  letter-spacing: .03em;
+  color: var(--ink-soft);
+  margin-bottom: 6px;
+}
+.shift-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.shift-btn {
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+.shift-btn span,
+.shift-btn small {
+  display: block;
+}
+.shift-btn span {
+  font-size: 12px;
+  font-weight: 700;
+}
+.shift-btn small {
+  margin-top: 2px;
+  color: var(--ink-soft);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 9px;
+}
+.shift-btn-active {
+  border-color: var(--wfh);
+  background: var(--wfh-soft);
+  box-shadow: 0 0 0 1px var(--wfh) inset;
+}
 .sheet-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -481,6 +616,11 @@ h1 {
 .opt-btn-active {
   border-color: var(--ink);
   box-shadow: 0 0 0 1px var(--ink) inset;
+}
+.opt-btn:disabled {
+  cursor: not-allowed;
+  opacity: .42;
+  background: var(--paper-2);
 }
 .opt-check {
   margin-left: auto;
@@ -631,6 +771,13 @@ h1 {
   margin-bottom: 2px;
   flex-wrap: wrap;
   gap: 8px;
+  padding-bottom: 9px;
+  border-bottom: 3px solid var(--working-holiday);
+}
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .signout-btn {
   background: none;
@@ -725,7 +872,9 @@ h1 {
 .cal-cell.mass-selected.st-wfh::after,
 .cal-cell.mass-selected.st-pto::after,
 .cal-cell.mass-selected.st-holiday::after,
-.cal-cell.mass-selected.st-satw::after,
+.cal-cell.mass-selected.st-worked-holiday::after,
+.cal-cell.mass-selected.st-weekend-office::after,
+.cal-cell.mass-selected.st-weekend-home::after,
 .cal-cell.mass-selected.st-comp-off::after {
   color: #fff;
   background: rgba(0, 0, 0, 0.35);
