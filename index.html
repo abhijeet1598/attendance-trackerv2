@@ -39,7 +39,7 @@
             <circle cx="64" cy="64" r="54" fill="none" stroke="var(--paper-2)" stroke-width="10"/>
             <circle id="gaugeProgress" cx="64" cy="64" r="54" fill="none" stroke="var(--in-office)" stroke-width="10"
                     stroke-linecap="round" transform="rotate(-90 64 64)" stroke-dasharray="339.3" stroke-dashoffset="339.3"/>
-            <line id="goalTick" x1="64" y1="8" x2="64" y2="18" stroke="var(--danger)" stroke-width="3" stroke-linecap="round"/>
+            <line id="goalTick" x1="64" y1="8" x2="64" y2="18" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
           </svg>
           <div class="gauge-num">
             <div class="pct" id="pctText">0%</div>
@@ -104,7 +104,7 @@
     <div class="report-card">
       <div id="reportBody"><div class="report-empty">Loading report…</div></div>
     </div>
-    <div class="note">Each bar shows your in-office % for that quarter. The red mark shows your current goal threshold.</div>
+    <div class="note">Each bar shows your in-office % for that quarter. Green means the goal is met, orange means it is still reachable, and red means there are not enough unmarked days left.</div>
   </div>
 
 </div>
@@ -321,6 +321,14 @@ function computeCompOffBalance(entries){
   return earned - used;
 }
 
+// 'met', 'short' (still reachable) or 'behind' (not enough unmarked days left)
+function goalState(stats){
+  const shortfall = Math.ceil((goalPct/100)*stats.effectiveDays) - stats.officeDays;
+  if(shortfall <= 0) return 'met';
+  const unmarked = stats.effectiveDays - (stats.officeDays + stats.other);
+  return unmarked >= shortfall ? 'short' : 'behind';
+}
+
 function refreshBadge(){
   const entries = loadEntries();
   const stats = computeQuarterStats(entries, viewYear, viewMonth);
@@ -345,7 +353,7 @@ function refreshBadge(){
   const offset = circumference - (Math.min(pct,100)/100)*circumference;
   const gauge = document.getElementById('gaugeProgress');
   gauge.setAttribute('stroke-dashoffset', offset);
-  gauge.setAttribute('stroke', pct>=goalPct ? 'var(--in-office)' : (pct >= goalPct-15 ? 'var(--pto)' : 'var(--satw)'));
+  gauge.style.stroke = {met:'var(--met)', short:'var(--warn)', behind:'var(--miss)'}[goalState(stats)];
 
   const angle = (goalPct/100)*360;
   document.getElementById('goalTick').setAttribute('transform', `rotate(${angle} 64 64)`);
@@ -606,17 +614,17 @@ function renderReport(){
     const repMonth = QUARTER_START_MONTH[q];
     const stats = computeQuarterStats(entries, y, repMonth);
     const pct = stats.effectiveDays>0 ? Math.round((stats.officeDays/stats.effectiveDays)*100) : 0;
-    const met = pct >= goalPct;
+    const state = goalState(stats);
 
     const row = document.createElement('div');
     row.className = 'report-row';
     row.innerHTML = `
       <div class="report-row-top">
         <div class="report-q">Q${q} ${y}</div>
-        <div class="report-pct ${met?'met':'miss'}">${pct}%</div>
+        <div class="report-pct ${state}">${pct}%</div>
       </div>
       <div class="report-bar-track">
-        <div class="report-bar-fill ${met?'':'miss'}" style="width:${Math.min(pct,100)}%"></div>
+        <div class="report-bar-fill ${state}" style="width:${Math.min(pct,100)}%"></div>
       </div>
       <div class="report-meta">${stats.officeDays} office / ${stats.effectiveDays} effective days · goal ${goalPct}%</div>
     `;

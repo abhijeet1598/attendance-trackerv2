@@ -1,5 +1,14 @@
 :root {
   color-scheme: light;
+  --met: #15803d;
+  --met-soft: #dcf5e4;
+  --met-text: #116932;
+  --warn: #e8710a;
+  --warn-soft: #ffedd9;
+  --warn-text: #8f4300;
+  --miss: #d32f2f;
+  --miss-soft: #fde4e4;
+  --miss-text: #a61b1b;
   --paper: #f4f7fb;
   --paper-2: #e2eaf4;
   --card: #ffffff;
@@ -27,6 +36,15 @@
 }
 body.theme-dark {
   color-scheme: dark;
+  --met: #34c46a;
+  --met-soft: #123d24;
+  --met-text: #a8f0c0;
+  --warn: #ff9a3d;
+  --warn-soft: #4a2a0c;
+  --warn-text: #ffd2a3;
+  --miss: #ff6b6b;
+  --miss-soft: #4d1c22;
+  --miss-text: #ffc2c2;
   --paper: #0c1730;
   --paper-2: #162644;
   --card: #13213b;
@@ -325,8 +343,8 @@ body.theme-dark .btn-google {
   margin-top: 14px;
   padding: 11px 12px;
   border-radius: 10px;
-  background: var(--in-office-soft);
-  color: var(--in-office);
+  background: var(--met-soft);
+  color: var(--met-text);
   font-size: 13px;
   font-weight: 600;
   display: flex;
@@ -334,12 +352,12 @@ body.theme-dark .btn-google {
   align-items: center;
 }
 .goal-msg.behind {
-  background: var(--satw-soft);
-  color: var(--satw);
+  background: var(--miss-soft);
+  color: var(--miss-text);
 }
 .goal-msg.short {
-  background: var(--pto-soft);
-  color: var(--pto-text);
+  background: var(--warn-soft);
+  color: var(--warn-text);
 }
 
 .allowance-heading {
@@ -794,10 +812,13 @@ body.theme-dark .btn-google {
   font-weight: 600;
 }
 .report-pct.met {
-  color: var(--in-office);
+  color: var(--met-text);
 }
-.report-pct.miss {
-  color: var(--satw);
+.report-pct.short {
+  color: var(--warn-text);
+}
+.report-pct.behind {
+  color: var(--miss-text);
 }
 .report-bar-track {
   height: 8px;
@@ -809,10 +830,13 @@ body.theme-dark .btn-google {
 .report-bar-fill {
   height: 100%;
   border-radius: 4px;
-  background: var(--in-office);
+  background: var(--met);
 }
-.report-bar-fill.miss {
-  background: var(--satw);
+.report-bar-fill.short {
+  background: var(--warn);
+}
+.report-bar-fill.behind {
+  background: var(--miss);
 }
 .report-meta {
   font-family: "IBM Plex Mono", Menlo, Consolas, monospace;
